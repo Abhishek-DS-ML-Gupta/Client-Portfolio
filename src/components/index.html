@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShaderToy Swirl Approximation</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    img {
+      max-width: 90%;
+      height: auto;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+      display: block;
+      transition: filter 0.3s ease;
+      filter: none; /* No effect initially */
+    }
+    img:hover {
+      filter: url(#swirlFilter); /* Apply swirl on hover */
+    }
+  </style>
+</head>
+<body>
+  <!-- SVG swirl filter -->
+  <svg width="0" height="0" style="position:absolute">
+    <filter id="swirlFilter">
+      <feTurbulence id="turb" type="turbulence" baseFrequency="0.01 0.015" numOctaves="2" seed="1" result="noise">
+        <animate attributeName="baseFrequency" dur="12s"
+                 values="0.01 0.015;0.02 0.025;0.015 0.02;0.012 0.018;0.01 0.015"
+                 repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="60" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </svg>
+
+  <!-- Image (effect only when hovered) -->
+  <img src="https://wallpapers.com/images/hd/3840x2160-uhd-4k-desktop-z7g53ku4ein7vaiq.jpg" 
+       alt="Swirled stone wall" />
+</body>
+</html>

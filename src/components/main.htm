@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smooth Water Hover</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #000;
+      display: grid;
+      place-items: center;
+    }
+    img {
+      max-width: 90vw;
+      height: auto;
+      display: block;
+      box-shadow: 0 10px 30px rgba(0,0,0,.6);
+      /* default: no distortion until hover */
+      filter: none;
+    }
+    /* only apply the SVG filter while hovering (so CPU/GPU bachti hai idle par) */
+    img:hover {
+      filter: url(#waterFilter);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SVG filter: gentle fractal noise + displacement -->
+  <svg width="0" height="0" style="position:absolute">
+    <filter id="waterFilter">
+      <!-- Ripple-like noise -->
+      <feTurbulence id="ripples"
+        type="fractalNoise"
+        baseFrequency="0.012 0.018"
+        numOctaves="2"
+        seed="3"
+        result="noise">
+        <!-- thodi si slow evolution for living-water feel -->
+        <animate
+          attributeName="baseFrequency"
+          dur="10s"
+          values="0.012 0.018; 0.016 0.024; 0.010 0.016; 0.012 0.018"
+          repeatCount="indefinite"/>
+      </feTurbulence>
+
+      <!-- Displace source by ripple field -->
+      <feDisplacementMap id="disp" in="SourceGraphic" in2="noise"
+        scale="0" xChannelSelector="R" yChannelSelector="G" />
+
+      <!-- Smoothly ramp UP on hover -->
+      <animate xlink:href="#disp"
+        attributeName="scale"
+        begin="pic.mouseover" dur="450ms"
+        from="0" to="60" fill="freeze"
+        calcMode="spline" keyTimes="0;1" keySplines=".25,.1,.25,1" />
+      <!-- Smoothly ramp DOWN when mouse leaves -->
+      <animate xlink:href="#disp"
+        attributeName="scale"
+        begin="pic.mouseout" dur="550ms"
+        from="60" to="0" fill="freeze"
+        calcMode="spline" keyTimes="0;1" keySplines=".25,.1,.25,1" />
+    </filter>
+  </svg>
+
+  <!-- Image (id="pic" so SVG events can listen for hover) -->
+  <img id="pic"
+       src="https://wallpapers.com/images/hd/3840x2160-uhd-4k-desktop-z7g53ku4ein7vaiq.jpg"
+       alt="Water-like hover distortion"/>
+</body>
+</html>

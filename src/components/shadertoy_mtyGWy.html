@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Shader Toy mtyGWy Recreation</title>
+<style>
+    body, html {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        height: 100%;
+    }
+    canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+</style>
+</head>
+<body>
+<canvas id="glcanvas"></canvas>
+<script type="text/javascript">
+// Vertex shader program
+const vertexShaderSource = `
+    attribute vec2 aPosition;
+    void main() {
+        gl_Position = vec4(aPosition, 0.0, 1.0);
+    }
+`;
+
+// Fragment shader program (converted from ShaderToy)
+const fragmentShaderSource = `
+    precision mediump float;
+    uniform float uTime;
+    uniform vec2 uResolution;
+
+    // https://iquilezles.org/articles/palettes/
+    vec3 palette( float t ) {
+      vec3 a = vec3(0.5, 0.5, 0.5);
+      vec3 b = vec3(0.5, 0.5, 0.5);
+      vec3 c = vec3(1.0, 1.0, 1.0);
+      vec3 d = vec3(0.263,0.416,0.557);
+      return a + b*cos( 6.28318*(c*t+d) );
+    }
+
+    void main() {
+      vec2 uv = (gl_FragCoord.xy * 2.0 - uResolution.xy) / uResolution.y;
+      vec2 uv0 = uv;
+      vec3 finalColor = vec3(0.0);
+      for (float i = 0.0; i < 4.0; i++) {
+        uv = fract(uv * 1.5) - 0.5;
+        float d = length(uv) * exp(-length(uv0));
+        vec3 col = palette(length(uv0) + i*.4 + uTime*.4);
+        d = sin(d*8. + uTime)/8.;
+        d = abs(d);
+        d = pow(0.01 / d, 1.2);
+        finalColor += col * d;
+      }
+      gl_FragColor = vec4(finalColor, 1.0);
+    }
+`;
+
+function main() {
+    const canvas = document.getElementById('glcanvas');
+    const gl = canvas.getContext('webgl');
+    if (!gl) {
+        alert('Unable to initialize WebGL. Your browser or machine may not support it.');
+        return;
+    }
+
+    // Resize the canvas to fill the window and scale with device pixel ratio
+    function resizeCanvas() {
+        const realToCSSPixels = window.devicePixelRatio || 1;
+        const width = Math.floor(canvas.clientWidth * realToCSSPixels);
+        const height = Math.floor(canvas.clientHeight * realToCSSPixels);
+        if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+            gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+        }
+    }
+    // initial size
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    // Compile shaders
+    function compileShader(gl, type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+            console.error('An error occurred compiling the shaders:', gl.getShaderInfoLog(shader));
+            gl.deleteShader(shader);
+            return null;
+        }
+        return shader;
+    }
+
+    const vertexShader = compileShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
+    const fragmentShader = compileShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
+
+    // Link program
+    const shaderProgram = gl.createProgram();
+    gl.attachShader(shaderProgram, vertexShader);
+    gl.attachShader(shaderProgram, fragmentShader);
+    gl.linkProgram(shaderProgram);
+    if (!gl.getProgramParameter(shaderProgram, gl.LINK_STATUS)) {
+        console.error('Unable to initialize the shader program: ' + gl.getProgramInfoLog(shaderProgram));
+        return;
+    }
+
+    // Look up attribute and uniform locations
+    const positionLocation = gl.getAttribLocation(shaderProgram, 'aPosition');
+    const uTimeLocation = gl.getUniformLocation(shaderProgram, 'uTime');
+    const uResolutionLocation = gl.getUniformLocation(shaderProgram, 'uResolution');
+
+    // Create a buffer for the square (two triangles)
+    const positionBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+    // Full screen quad (two triangles) covering the screen
+    const positions = new Float32Array([
+        -1.0, -1.0,
+         1.0, -1.0,
+        -1.0,  1.0,
+        -1.0,  1.0,
+         1.0, -1.0,
+         1.0,  1.0,
+    ]);
+    gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
+
+    // Set up attribute pointer
+    gl.enableVertexAttribArray(positionLocation);
+    gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+
+    let startTime = null;
+
+    function render(now) {
+        if (!startTime) startTime = now;
+        const elapsed = (now - startTime) * 0.001; // convert to seconds
+        gl.clearColor(0, 0, 0, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+
+        gl.useProgram(shaderProgram);
+        gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+        gl.enableVertexAttribArray(positionLocation);
+        gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+
+        // Set uniforms
+        gl.uniform1f(uTimeLocation, elapsed);
+        gl.uniform2f(uResolutionLocation, canvas.width, canvas.height);
+
+        // Draw the triangles
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+        requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+}
+main();
+</script>
+</body>
+</html>
